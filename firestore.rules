@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function giris() { return request.auth != null; }
+    function sayi(x, son) { return x is int && x >= 0 && x <= son; }
+    function ad(x) { return x is string && x.size() >= 1 && x.size() <= 24; }
+    function benim(id) { return giris() && id.matches(request.auth.uid + '_[a-z0-9]{1,20}'); }
+
+    // Oyuncular: herkes listeyi görür, herkes yalnız kendini yazar
+    match /oyuncular/{id} {
+      allow read: if giris();
+      allow create, update: if benim(id)
+        && request.resource.data.uid == request.auth.uid
+        && ad(request.resource.data.ad)
+        && sayi(request.resource.data.puan, 10000000)
+        && sayi(request.resource.data.dogru, 10000000)
+        && request.resource.data.h is int
+        && request.resource.data.t == request.time
+        && request.resource.data.size() <= 20;
+      allow delete: if benim(id);
+    }
+
+    // Kodlu yarış sonuçları: bir kez yazılır, değişmez
+    match /yarislar/{kod}/sonuclar/{id} {
+      allow read: if giris();
+      allow create: if benim(id)
+        && kod.matches('[A-HJ-N][0-9]{4}')
+        && request.resource.data.uid == request.auth.uid
+        && ad(request.resource.data.ad)
+        && sayi(request.resource.data.got, 300)
+        && sayi(request.resource.data.ok, 10)
+        && sayi(request.resource.data.sn, 511)
+        && request.resource.data.t == request.time
+        && request.resource.data.size() == 6;
+      allow delete: if benim(id);
+    }
+
+    // İsimle davet: yalnız gönderen ve davet edilen görür
+    match /davetler/{id} {
+      allow read, delete: if giris()
+        && (resource.data.kimden == request.auth.uid || resource.data.kime == request.auth.uid);
+      allow create: if giris()
+        && request.resource.data.kimden == request.auth.uid
+        && request.resource.data.kime is string && request.resource.data.kime.size() <= 128
+        && request.resource.data.kimeOyuncu is string && request.resource.data.kimeOyuncu.size() <= 160
+        && ad(request.resource.data.ad)
+        && request.resource.data.kod.matches('[A-HJ-N][0-9]{4}')
+        && request.resource.data.t == request.time
+        && request.resource.data.size() == 6;
+    }
+
+    // Popüler konular: her oyunda sayaç bir artar
+    match /konular/{no} {
+      allow read: if giris();
+      allow create: if giris() && no.matches('[0-9]|1[01]') && request.resource.data == {'n': 1};
+      allow update: if giris() && request.resource.data.keys().hasOnly(['n'])
+        && request.resource.data.n == resource.data.n + 1;
+    }
+  }
+}
