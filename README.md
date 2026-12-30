@@ -1,6 +1,6 @@
 # Hadis Yarışması
 
-Riyâzü’s-sâlihîn’den seçilmiş 123 hadisle şıklı bilgi yarışması.
+Riyâzü’s-sâlihîn’den seçilmiş 304 hadisle şıklı bilgi yarışması.
 
 Oyun: https://derdabalta.github.io/hadis-yarismasi/
 

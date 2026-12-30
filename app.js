@@ -24,7 +24,7 @@ const due=p=>HADITHS.filter(h=>p.mem[h.n]&&p.mem[h.n].due<=day());
 
 // ---------- çevrimiçi: puanlar ortak listeye yazılır ----------
 const haftaNo=()=>{const d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5+3)/7)};
-const kart=p=>{const o={ad:p.name,a:p.name.toLocaleLowerCase('tr'),puan:p.pts,dogru:p.right||0,h:haftaNo()*1e6+Math.min(999999,week(p))};for(const k in p.cat||{})o['k'+k]=p.cat[k];return o};
+const kart=p=>{const o={ad:p.name,a:p.name.toLocaleLowerCase('tr'),puan:p.pts,dogru:p.right||0,h:haftaNo()*1e6+Math.min(999999,week(p)),v:SURUM};for(const k in p.cat||{})o['k'+k]=p.cat[k];return o};
 let esitT=0,esitSon=0;
 async function esitleHemen(){clearTimeout(esitT);esitT=0;if(!AG.acik)return;esitSon=Date.now();
   for(const p of S.players){const k=kart(p),iz=JSON.stringify(k);if(!p.pts||p.iz===iz)continue;await AG.oyuncuYaz(p,k);p.iz=iz;try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}}
@@ -70,7 +70,7 @@ const yildiz=im('yildiz'),kapat=k=>`<button class="back" ${k} aria-label="Çık"
 const tile=(m='iyi')=>im('f-'+m,'fener');
 // konu simgeleri, TOPICS sırasıyla
 const SIMGE=['M12 20C5 15 3 12 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 12 19 15 12 20z','M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.500 14q3.500 4 7 0M9 9.500v.01M15 9.500v.01','M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9','M4 11 12 4l8 7v9H4zM10 20v-6h4v6','M8 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2 20c0-4 2-6 6-6s6 2 6 6M16 4.500a3.500 3.500 0 0 1 0 6.500M17 14c3 .5 5 2.500 5 6','M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z','M19 15A8 8 0 1 1 10 4.500 6.500 6.500 0 0 0 19 15z','M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14','M12.0 3.0v.01M16.1 4.3v.01M18.7 7.8v.01M18.7 12.2v.01M16.1 15.7v.01M7.9 15.7v.01M5.3 12.2v.01M5.3 7.8v.01M7.9 4.3v.01M12 17v4M10.500 21h3','M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C8 7 7 3 9.500 3S12 7 12 7s0-4 2.500-4S16 7 12 7z','M5 9h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2.500 2.500 0 0 1 0 5h-2M8 3v3M12 3v3','M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18'];
-const text=h=>`<p class="hadis ${h.q.length>150?'long':''}">“${esc(h.q)}”</p>`;
+const text=(h,vur)=>{const i=vur?yer(h.q,h.w):-1;return `<p class="hadis ${h.q.length>150?'long':''}">“${i<0?esc(h.q):`${esc(h.q.slice(0,i))}<mark>${esc(h.w)}</mark>${esc(h.q.slice(i+h.w.length))}`}”</p>`};
 const src=h=>`<p class="src">${esc(h.s)} · Riyâzü’s-sâlihîn ${h.n}</p>`;
 const go=r=>{if(location.hash==='#'+r)route();else location.hash=r};
 let act={};                       // ekrandaki düğmelerin işlevleri
@@ -102,26 +102,31 @@ const nokta=p=>`<span class="nokta" aria-hidden="true">${[0,1,2].map(i=>i<HAK-ha
 function bugun(){
   const p=me(),l=lvl(p),pop=populer().slice(0,3);
   show(`<button class="kim" data-go="profil">${rozet(l.n)}<span class="orta2"><b class="ad">${esc(p.name)}</b><span class="mute small">${l.name}</span><span class="bar"><i style="width:${l.pct}%"></i></span></span><span class="deger" role="img" aria-label="${seriSay(p)} günlük seri">${im('alev')}${seriSay(p)}</span><span class="deger" role="img" aria-label="${p.pts} puan">${yildiz}${p.pts}</span></button>
-  <h1 class="gizli">Ana sayfa</h1><div id="davetler" aria-live="polite"></div>
+  <h1 class="gizli">Ana sayfa</h1><div id="surum" aria-live="polite"></div><div id="davetler" aria-live="polite"></div>
   ${window.YENI?`<div class="atla" style="margin:0 0 16px">${im('f-sevinc','fener')}<div style="flex:1"><b>Oyun yeni adresine taşındı</b><p class="small">Orada herkes sıfırdan başlıyor, sıralama ortak ve yarış sonuçları canlı.</p><a class="go" style="text-decoration:none;margin-top:10px" target="_blank" rel="noopener" href="${esc(window.YENI)}">Yeni adreste oyna</a></div></div>`:''}
   <button class="mod m1" data-go="tek"><span class="ic2"><span><b class="ad2">Tek başına</b><span class="ne">Karışık veya konulu</span>${nokta(p)}<span class="kac">${hak(p)>0?`Bugün ${hak(p)} puanlı turun var`:'Bugün alıştırma serbest'}</span></span>${im('f-iyi','fener')}</span><span class="oyna">Oyna</span></button>
   ${bugunGeldi(p)?seriHtml(p,`${seriSay(p)} günlük seri`,`Yarın +${seriBonus(seriSay(p)+1)} puan`):seriHtml(p,seriSay(p)?`${seriSay(p)} günlük serini sürdür`:'Günlük seriye başla',`Bugün oyna, +${seriBonus(seriSay(p)+1)} puan`)}
   <div class="ikili">${mod('karsi','m2','<svg width="112" height="76" aria-hidden="true"><use href="#kisiler"/></svg>','Karşılıklı','Arkadaşınla yarış')}
   ${mod('etkinlik','m4','<svg width="68" height="60" aria-hidden="true"><use href="#kupa"/></svg>','Etkinlikler',(n=>n?`${n} etkinlik açık, puanlar iki kat`:'Bugünküleri bitirdin')(etkinlikler().filter(e=>e.acik&&!p.etk?.[e.id]).length))}</div>
-  <h2>Popüler konular</h2>${pop.length?`<div class="chips wrap">${pop.map(o=>`<button data-go="tur-${o.i+1}">${esc(o.x)}</button>`).join('')}<button data-go="populer">Tümü</button></div>`:'<p class="mute small">Oynadıkça en çok seçilen konular burada görünecek.</p>'}`,{dk:v=>{const d=davetL.find(x=>x._id===v);if(!d)return;const p=S.players.find(p=>d.kimeOyuncu.endsWith('_'+p.id));if(p){S.cur=p.id;save()}AG.davetSil(v).catch(()=>{});davetL=davetL.filter(x=>x!==d);iki=true;go('cihaz-'+d.kod)},ds:v=>{AG.davetSil(v).catch(()=>{});davetL=davetL.filter(x=>x._id!==v);davetCiz()}},'bugun');
-  davetCiz();davetBak();konuGetir().then(y=>{if(y&&$('#davetler'))bugun()});
+  <h2>Popüler konular</h2>${pop.length?`<div class="chips wrap">${pop.map(o=>`<button data-go="tur-${o.i+1}">${esc(o.x)}</button>`).join('')}<button data-go="populer">Tümü</button></div>`:'<p class="mute small">Oynadıkça en çok seçilen konular burada görünecek.</p>'}`,{dk:v=>{const d=davetL.find(x=>x._id===v);if(!d)return;const p=davetKim(d);if(p){S.cur=p.id;save()}AG.davetSil(v).catch(()=>{});davetL=davetL.filter(x=>x!==d);iki=true;go('cihaz-'+d.kod+SURUM)},ds:v=>{AG.davetSil(v).catch(()=>{});davetL=davetL.filter(x=>x._id!==v);davetCiz()},yenile:()=>{location.href=location.pathname+'?y='+surumVar}},'bugun');
+  surumBak();davetCiz();davetBak();konuGetir().then(y=>{if(y&&$('#davetler'))bugun()});
 }
 // gelen davetler ana sayfada görünür, sayfa açıkken yarım dakikada bir bakılır
 let davetL=[],davetT=0;
-const davetCiz=()=>{const e=$('#davetler');if(e)e.innerHTML=davetL.map(d=>`<div class="atla" style="margin:0 0 16px">${im('f-sevinc','fener')}<div style="flex:1"><b>${esc(d.ad)} seni yarışa çağırıyor</b><div class="ekle"><button class="mavi" data-a="dk" data-v="${esc(d._id)}">Katıl</button><button class="pill" data-a="ds" data-v="${esc(d._id)}">Sil</button></div></div></div>`).join('')};
-async function davetBak(){clearTimeout(davetT);if(!AG.acik||!$('#davetler'))return;if(!document.hidden)try{davetL=(await AG.davetler()).filter(d=>kodOku(d.kod)&&S.players.some(p=>d.kimeOyuncu.endsWith('_'+p.id)));davetCiz()}catch{}clearTimeout(davetT);davetT=setTimeout(davetBak,30000)}
+const davetYeni=d=>d.kimeOyuncu.endsWith('~'+SURUM),davetKim=d=>S.players.find(p=>d.kimeOyuncu.endsWith('_'+p.id+(davetYeni(d)?'~'+SURUM:'')));
+// yeni sürüm çıktıysa ana sayfada haber verilir, süren oyun kesilmez
+let surumT=0,surumVar=0;
+const surumCiz=()=>{const e=$('#surum');if(e&&surumVar>SURUMNO)e.innerHTML=`<div class="atla" style="margin:0 0 16px">${im('f-sevinc','fener')}<div style="flex:1"><b>Oyunun yeni sürümü hazır</b><p class="small">Puanların olduğu gibi kalır.</p><button class="mavi" style="margin-top:8px" data-a="yenile">Yenile</button></div></div>`};
+async function surumBak(){surumCiz();if(!/^http/.test(location.protocol)||!AG.acik||Date.now()-surumT<3e5)return;surumT=Date.now();try{const r=await fetch('surum.txt?'+surumT,{cache:'no-store'});if(r.ok){surumVar=parseInt(await r.text())||0;surumCiz()}}catch{}}
+const davetCiz=()=>{const e=$('#davetler');if(e)e.innerHTML=davetL.map(d=>`<div class="atla" style="margin:0 0 16px">${im('f-sevinc','fener')}<div style="flex:1"><b>${esc(d.ad)} seni yarışa çağırıyor</b>${davetYeni(d)?'':'<p class="small">Oyunu eski sürümde. Sayfasını yenilesin ve seni yeniden davet etsin.</p>'}<div class="ekle">${davetYeni(d)?`<button class="mavi" data-a="dk" data-v="${esc(d._id)}">Katıl</button>`:''}<button class="pill" data-a="ds" data-v="${esc(d._id)}">Sil</button></div></div></div>`).join('')};
+async function davetBak(){clearTimeout(davetT);if(!AG.acik||!$('#davetler'))return;if(!document.hidden)try{davetL=(await AG.davetler()).filter(d=>kodOku(d.kod)&&davetKim(d));davetCiz()}catch{}clearTimeout(davetT);davetT=setTimeout(davetBak,30000)}
 
 // konu menüsü: karışık en üstte, altında konular
 const konuMenu=(p,mix,list,go)=>`${mix}<div class="cats">${list.map(({i,x,n})=>{const r=rank(p,i);return `<button data-go="${go}${i+1}"><span class="sim">${svg(SIMGE[i])}</span><b>${esc(x)}</b><span class="mute small">${n?`${n} kez oynandı`:`${r.name} · ${r.x} puan`}</span><span class="bar"><i style="width:${r.pct}%"></i></span></button>`}).join('')}</div>`;
 const ust=t=>`<div class="top">${back}<h1>${t}</h1></div>`;
 const hakHtml=p=>`<p class="hak"><b>${hak(p)>0?`Bugün ${hak(p)} puanlı turun kaldı.`:'Bugünkü puanlı turların bitti.'}</b> ${hak(p)>0?'Sonrasında puansız alıştırma yapabilirsin.':'İstediğin kadar alıştırma yapabilirsin. Yarın 3 yeni puanlı tur açılır.'}</p>`;
 function tek(){show(`${ust('Tek başına')}<p class="mute">Üç can, üç joker. Sorular kolaydan zora gider.</p>${hakHtml(me())}
-  ${konuMenu(me(),`<button class="go red" data-go="tur-0">Karışık oyna</button><h2>Konunu seç</h2>`,TOPICS.map((x,i)=>({x,i})),'tur-')}`,{},'bugun')}
+  ${konuMenu(me(),`<button class="go red" data-go="tur-0">Karışık oyna</button>${yanlis(me()).length?`<button class="go line" data-go="tur-y">Yanlışlarını tekrar et (${Math.min(10,yanlis(me()).length)})</button>`:''}<h2>Konunu seç</h2>`,TOPICS.map((x,i)=>({x,i})),'tur-')}`,{},'bugun')}
 function populerler(){const l=populer();
   show(`${ust('Popüler konular')}${l.length?`<p class="mute">${ortakKonu?'Herkesin en çok oynadığı konular':'Bu cihazda en çok oynanan konular'}</p>${konuMenu(me(),`<button class="go red" data-go="tur-p">Popülerlerden karışık oyna</button><h2>En çok oynananlar</h2>`,l,'tur-')}`
   :`<p class="mute" style="margin-top:4px">Henüz konu seçilerek oynanmadı. Oynadıkça en çok seçilen konular burada sıralanacak.</p><button class="go red" data-go="tek">Konu seçip oyna</button>`}`,{},'bugun')}
@@ -194,23 +199,26 @@ function ezber(n){
 // ---------- yarış ----------
 const cut=h=>{const c=[...h.q.matchAll(/[,;:.!?]\s+/g)].map(m=>m.index+m[0].length).filter(i=>i>=18&&h.q.length-i>=12&&h.q.length-i<=120);
   if(!c.length)return null;const i=c.sort((a,b)=>Math.abs(a-h.q.length/2)-Math.abs(b-h.q.length/2))[0];return[h.q.slice(0,i).trim(),h.q.slice(i)]};
-const NARR=[...new Set(HADITHS.map(h=>h.c).filter(Boolean))];
 const low=s=>/^[a-zçğıöşüâîû‘(]/.test(s);
-const BOOKS=['Buhârî','Müslim','Tirmizî','Ebû Dâvûd','Nesâî','İbni Mâce'];
 function make(h,type){
   if(type==='bilgi')return{h,type,ask:h.a[0],body:'',right:h.a[1],opts:shuffle(h.a.slice(1))};
-  if(type==='kaynak'){const no=BOOKS.filter(x=>!h.k.includes(x));if(h.k.length&&no.length>=3)return{h,type,ask:'Bu hadis için hangi kaynak gösterilmiştir?',body:`“${esc(h.q)}”`,right:h.k[0],opts:shuffle([h.k[0],...shuffle(no).slice(0,3)])}}
   if(type==='son'&&cut(h)){const[a,b]=cut(h);
     const o=HADITHS.filter(x=>x.t!==h.t&&cut(x)).map(x=>cut(x)[1]).filter(x=>low(x)===low(b)).sort((x,y)=>Math.abs(x.length-b.length)-Math.abs(y.length-b.length));
     const d=shuffle([...new Set(o)].slice(0,10)).slice(0,3);if(d.length===3)return{h,type,ask:'Hadis nasıl devam ediyor?',body:`“${esc(a)} …`,right:b,opts:shuffle([b,...d])}}
-  if(type==='ravi'&&h.c)return{h,type,ask:'Bu hadisi kim rivayet etmiştir?',body:`“${esc(h.q)}”`,right:h.c,opts:shuffle([h.c,...shuffle(NARR.filter(x=>x!==h.c)).slice(0,3)])};
   const i=yer(h.q,h.w);
   return{h,type:'bosluk',ask:'Boşluğa hangi kelime gelir?',body:`“${esc(h.q.slice(0,i))}<span class="gap" role="img" aria-label="boşluk"></span>${esc(h.q.slice(i+h.w.length))}”`,right:h.w,opts:shuffle([h.w,...h.d])}}
 // kelimenin tek başına geçtiği ilk yer (eski Safari geriye bakan düzenli ifadeyi tanımaz)
 function yer(q,w){for(let i=q.indexOf(w);i>=0;i=q.indexOf(w,i+1))if(!/[\p{L}’']$/u.test(q.slice(0,i))&&!/^\p{L}/u.test(q.slice(i+w.length)))return i;return -1}
 // en az sorulmuş hadislerden rastgele seçer
 const pick=(p,l,n)=>shuffle(l).sort((a,b)=>(p.seen?.[a.n]||0)-(p.seen?.[b.n]||0)).slice(0,n);
-const KINDS=['bilgi','bilgi','bilgi','bosluk','son','bilgi','bilgi','ravi','bosluk','kaynak'];
+const KINDS=['bilgi','bilgi','bilgi','bosluk','son','bilgi','bosluk','son','bosluk','bilgi'];
+// tek başına: günü gelen yanlışlar öne geçer (en çok üçte biri), yeni hadislerde kısalar önce gelir
+const yanlis=p=>HADITHS.filter(h=>p.yan?.[h.n]&&p.yan[h.n].d<=day());
+const boy=h=>h.q.length<=80?0:h.q.length<=130?1:2;
+const pickTek=(p,l,n)=>{const y=shuffle(yanlis(p).filter(h=>l.includes(h))).slice(0,Math.ceil(n/3));
+  return[...y,...shuffle(l.filter(h=>!y.includes(h))).sort((a,b)=>(p.seen?.[a.n]||0)-(p.seen?.[b.n]||0)||boy(a)-boy(b)).slice(0,n-y.length)]};
+// yanlış bilinen hadis hemen, doğru bilinince 1 gün, sonra 3 gün sonra yeniden sorulur, üçüncü doğruda biter
+const yanlisYaz=(p,n,ok)=>{const y=p.yan??={},x=y[n];if(!ok)y[n]={d:day(),a:0};else if(x&&x.d<=day()){if(x.a>=2)delete y[n];else y[n]={d:day(x.a?3:1),a:x.a+1}}};
 const deal=hs=>{const k=[...shuffle(KINDS),...shuffle(KINDS)];return hs.map((h,i)=>make(h,k[i]))};
 const seconds=q=>q.body.length>150?30:20;
 const optHtml=q=>q.opts.map((o,i)=>`<button class="opt" data-a="o" data-v="${i}"><b>${'ABCD'[i]}</b> ${esc(o)}</button>`).join('');
@@ -221,12 +229,12 @@ const timeHtml=`<div class="time"><svg viewBox="0 0 76 76" aria-hidden="true"><c
 // süre yalnız ekran açıkken işler
 function countdown(sec,end){let left=sec*1000,t=performance.now();const paint=()=>{$('#tb').style.strokeDashoffset=100-left/sec/10;$('#ts').textContent=Math.ceil(left/1000);$('.time').classList.toggle('hot',left<=5000)};
   clearInterval(clock);paint();clock=setInterval(()=>{const n=performance.now();if(!document.hidden)left-=n-t;t=n;left=Math.max(0,left);paint();if(left<=0){clearInterval(clock);end()}},100)}
-const credit=(p,q,n)=>{(p.seen??={})[q.h.n]=(p.seen[q.h.n]||0)+1;if(n){p.right=(p.right||0)+1;(p.cat??={})[q.h.t]=(p.cat[q.h.t]||0)+n;p.pts+=n;p.log[day()]=(p.log[day()]||0)+n}save()};
+const credit=(p,q,n,ok)=>{yanlisYaz(p,q.h.n,ok);(p.seen??={})[q.h.n]=(p.seen[q.h.n]||0)+1;if(n){p.right=(p.right||0)+1;(p.cat??={})[q.h.t]=(p.cat[q.h.t]||0)+n;p.pts+=n;p.log[day()]=(p.log[day()]||0)+n}save()};
 
 // tek kişilik tur: 3 can, 3 joker, süre, üst üste doğru ek puanı
-function tur(c){const top=c==='p'?populer().slice(0,3).map(o=>o.i):null;c=top?0:+c;const p=me();if(!(c>=0&&c<=TOPICS.length)||top&&!top.length)return location.replace('#bugun');const once=lvl(p).n,puanli=hak(p)>0;let basladi=false;if(c)played(p,c-1);
-  const hs=c?pick(p,HADITHS.filter(h=>h.t===c-1),TUR).sort((a,b)=>a.z-b.z):top?pick(p,HADITHS.filter(h=>top.includes(h.t)),TUR).sort((a,b)=>a.z-b.z):[1,2,3,4,5].flatMap(z=>pick(p,HADITHS.filter(h=>h.z===z),3));
-  const qs=deal(hs);let k=0,ok=0,got=0,can=3,seri=0,best=0,twice=false,locked=false;const jok={yari:1,cift:1,gec:1};
+function tur(c){const top=c==='p'?populer().slice(0,3).map(o=>o.i):null,tek=c==='y';c=top||tek?0:+c;const p=me();if(tek&&!yanlis(p).length)return location.replace('#tek');if(!(c>=0&&c<=TOPICS.length)||top&&!top.length)return location.replace('#bugun');const once=lvl(p).n,puanli=!tek&&hak(p)>0;let basladi=false;if(c)played(p,c-1);
+  const hs=tek?shuffle(yanlis(p)).slice(0,10).sort((a,b)=>a.z-b.z):c?pickTek(p,HADITHS.filter(h=>h.t===c-1),TUR).sort((a,b)=>a.z-b.z):top?pickTek(p,HADITHS.filter(h=>top.includes(h.t)),TUR).sort((a,b)=>a.z-b.z):[1,2,3,4,5].flatMap(z=>pickTek(p,HADITHS.filter(h=>h.z===z),3));
+  const qs=deal(hs);let k=0,ok=0,got=0,can=tek?10:3,seri=0,best=0,twice=false,locked=false;const jok={yari:1,cift:1,gec:1};
   const jokHtml=()=>`<div class="jok" role="group" aria-label="Jokerler">${[['yari','Yarı yarıya','½'],['cift','Çift cevap',svg('M3 13l4 4 8-10M12 16l1 1 8-10')],['gec','Soruyu geç',svg('M5 5l9 7-9 7zM19 5v14')]].map(([j,n,s])=>`<button data-a="j" data-v="${j}" ${jok[j]?'':'disabled'}><span aria-hidden="true">${s}</span><i style="font-style:normal">${n}</i></button>`).join('')}</div>`;
   const draw=()=>{const q=qs[k];twice=locked=false;
     show(`${qUst(q,k,qs.length,`<span class="can" role="img" aria-label="${can} can kaldı">${im('kalp')}${can}</span>`,true)}${qHtml(q,k,{sure:true,seri,extra:jokHtml(),...puanli?{}:{puan:'Alıştırma, puansız'}})}<div id="fb" aria-live="polite"></div>`,
@@ -240,34 +248,40 @@ function tur(c){const top=c==='p'?populer().slice(0,3).map(o=>o.i):null;c=top?0:
     if(puanli&&!basladi){basladi=true;p.gun={d:day(),n:HAK-hak(p)+1}}
     document.querySelectorAll('.opt').forEach((b,i)=>{b.disabled=true;if(q.opts[i]===q.right){b.classList.add('ok');b.firstChild.innerHTML=svg('M5 12.500l5 5L19 7')}else if(i===v)b.classList.add('no')});document.querySelectorAll('.jok button').forEach(b=>b.disabled=true);
     if(good){ok++;seri++;best=Math.max(best,seri);plus=puanli&&seri>=3?5:0;got+=w+plus}else{seri=0;can--}
-    credit(p,q,good?w+plus:0);const last=!can||k===qs.length-1;
+    credit(p,q,good?w+plus:0,good);const last=!can||k===qs.length-1;
     $('.can').lastChild.textContent=can;$('.top .bar i').style.width=(k+1)/qs.length*100+'%';app.classList.add('bitti');$('.top .time')?.remove();
-    $('#fb').innerHTML=`<div class="fb ${good?'':'bad'}"><div class="bas">${im(good?'f-sevinc':'f-sonuk','fener')}<div><h2>${good?'Doğru bildin':v<0?'Süre doldu':'Bu sefer olmadı'}</h2><p>${good?puanli?`${yildiz} +${w} puan${plus?`, ${seri} üst üste için +${plus}`:''}`:'Alıştırma, puansız':`Doğrusu: ${esc(q.right)}`}</p></div></div><div class="ic">${text(q.h)}${q.type==='ravi'?`<p class="kisi">${esc(q.h.i)}</p>`:q.h.c?`<p class="kisi">${esc(q.h.c)}</p>`:''}${src(q.h)}</div><button class="go" data-a="next">${last?'Sonucu gör':'Devam'}</button></div>`;
+    $('#fb').innerHTML=`<div class="fb ${good?'':'bad'}"><div class="bas">${im(good?'f-sevinc':'f-sonuk','fener')}<div><h2>${good?'Doğru bildin':v<0?'Süre doldu':'Bu sefer olmadı'}</h2><p>${good?puanli?`${yildiz} +${w} puan${plus?`, ${seri} üst üste için +${plus}`:''}`:'Alıştırma, puansız':`Doğrusu: ${esc(q.right)}`}</p></div></div><div class="ic">${text(q.h,1)}${q.h.c?`<p class="kisi">${esc(q.h.c)}</p>`:''}${src(q.h)}</div><button class="go" data-a="next">${last?'Sonucu gör':'Devam'}</button></div>`;
     $('#fb').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'end'})};
   const end=()=>{const r=c&&puanli?rank(p,c-1):null,gs=seriEkle(p);
     show(`<div class="tile">${tile(can?'sevinc':'iyi')}<div class="cap"><h1 style="font-size:20px;font-weight:600;letter-spacing:0">${can?puanli?'Turu tamamladın':'Alıştırmayı tamamladın':'Canların bitti'}</h1><p class="big">${puanli?`${yildiz}+${got} puan`:`${ok} doğru`}</p>${r?`<p class="mute">${esc(TOPICS[c-1])} unvanın: ${r.name}</p>`:''}</div></div>
     <div class="stats"><div><b>${ok} / ${k}</b><span class="mute">doğru</span></div><div><b>${best}</b><span class="mute">üst üste</span></div><div><b>${can}</b><span class="mute">can kaldı</span></div></div>${gs}${atladi(p,once)}${hakHtml(p)}
-    <button class="go red" data-a="re">${hak(p)>0?'Yeniden oyna':'Alıştırma yap'}</button><button class="go line" data-a="k">Konu seç</button><button class="go line" data-a="s">Sıralamaya bak</button>`,
-    {re:()=>tur(top?'p':c),k:()=>location.replace('#tek'),s:()=>location.replace('#siralama')})};
+    ${yanlis(p).length?`<button class="go ${tek?'red':'line'}" data-a="y">Yanlışlarını tekrar et (${Math.min(10,yanlis(p).length)})</button>`:''}${tek?'':`<button class="go red" data-a="re">${hak(p)>0?'Yeniden oyna':'Alıştırma yap'}</button>`}<button class="go line" data-a="k">Konu seç</button><button class="go line" data-a="s">Sıralamaya bak</button>`,
+    {y:()=>tur('y'),re:()=>tur(top?'p':c),k:()=>location.replace('#tek'),s:()=>location.replace('#siralama')})};
   draw();
 }
 
 // ---------- karşılıklı: aynı telefonda sırayla, herkese farklı ama aynı zorlukta 10 soru ----------
+const SURUM='B',SURUMNO=2;
 let sec=new Set(),konu=0,iki=false,kod='',ark='',bulunan=[];
 // yarış kodu: konu harfi + dört rakam. Kod aynıysa sorular ve şık sırası da aynıdır.
 const HARF='ABCDEFGHJKLMN';
-const kodOku=s=>{const m=String(s||'').toUpperCase().replace(/[\s-]/g,'').match(/^([A-HJ-N])(\d{4})$/);return m&&{kod:m[0],konu:HARF.indexOf(m[1]),no:+m[2]}};
-const kodYap=(t,no)=>HARF[t]+String(no).padStart(4,'0');
-function karsi(){
+// sondaki harf soru setinin sürümüdür: hadisler ya da soru seçimi değişince SURUM ve surum.txt birlikte artar
+const kodOku=s=>{const m=String(s||'').toUpperCase().replace(/[\s-]/g,'').match(/^([A-HJ-N])(\d{4})([A-Z]?)$/);return m&&{kod:m[0],konu:HARF.indexOf(m[1]),no:+m[2],s:m[3]}};
+const kodYap=(t,no)=>HARF[t]+String(no).padStart(4,'0')+SURUM;
+// sunucudaki yer ayrı tutulur, eski sürümün aynı rakamlı yarışıyla karışmaz
+const uzak=k=>{const c=kodOku(k);return c?.s?HARF[c.konu]+String((c.no+3571)%1e4).padStart(4,'0'):k};
+const surumFark=c=>c.s===SURUM?'':c.s>SURUM?'Bu kod oyunun yeni sürümünden. Sayfanı yenile, sonra kodu yeniden yaz.':'Bu kod oyunun eski sürümünden. Arkadaşın sayfasını yenilesin ve yeni bir kod oluştursun.';
+let kodUyari='';
+function karsi(){setTimeout(()=>kodUyari='');
   [...sec].forEach(i=>S.players.some(p=>p.id===i)||sec.delete(i));if(!sec.size)sec.add(S.cur);
   const konular=`<h2>Konu</h2><div class="chips wrap">${['Karışık',...TOPICS].map((x,i)=>`<button data-a="k" data-v="${i}" aria-pressed="${konu===i}">${esc(x)}</button>`).join('')}</div>`;
   const redo=()=>{const y=scrollY;karsi();scrollTo(0,y)};
-  const join=()=>{const c=kodOku($('#kod').value);if(!c){$('#uyari').textContent='Kod bir harf ve dört rakamdan oluşur, örneğin A4827.';return $('#kod').focus()}go('cihaz-'+c.kod)};
+  const join=()=>{const c=kodOku($('#kod').value);if(!c){$('#uyari').textContent='Kod bir harf, dört rakam ve bir harften oluşur, örneğin A4827B.';return $('#kod').focus()}if(surumFark(c)){$('#uyari').textContent=surumFark(c);return}go('cihaz-'+c.kod)};
   show(`${ust('Karşılıklı')}
   <div class="chips wrap" role="group" aria-label="Kaç cihaz" style="margin-top:14px"><button data-a="m" data-v="" aria-pressed="${!iki}">Aynı cihazda</button><button data-a="m" data-v="1" aria-pressed="${iki}">İki ayrı cihazda</button></div>${yarisHtml(me())}
   ${iki?`<p class="mute">İkiniz de aynı kodla başlayın, aynı sorular gelsin.</p>
-  ${me().sonY?`<h2>Son yarışın</h2><div id="kars">${karsiHtml(me().sonY)}</div>`:''}<h2><label for="kod">Arkadaşının yarış kodu varsa yaz</label></h2><input id="kod" maxlength="7" autocomplete="off" autocapitalize="characters" placeholder="A4827"><p id="uyari" class="small" role="alert" style="color:var(--turuy);margin-top:6px"></p><button class="go line" data-a="j">Koda katıl</button>
-  <h2>Ya da sen yarış kur</h2>${kod?`<div class="day"><p>Yarış kodun</p><p class="big" id="kodum">${kod}</p><p class="mute" style="margin-top:8px">${konu?esc(TOPICS[konu-1]):'Karışık'}. Bu kodu arkadaşına gönder, sonra ikiniz de başlayın.</p><label for="davet" style="display:block;margin-top:14px">Arkadaşının adı</label><input id="davet" maxlength="24" autocomplete="off" placeholder="Adını yaz" value="${esc(ark)}">${AG.acik?'<button class="go line" data-a="da">Oyuncuyu bul ve davet et</button><div id="bulunan" aria-live="polite"></div>':''}<button class="go line" data-a="c">Daveti kopyala</button><p id="davetim" class="small mute" role="status" style="margin-top:8px"></p><button class="go red" data-a="s">Başla</button></div>`:''}${konular}<button class="go ${kod?'line':'red'}" data-a="y">${kod?'Yeni kod oluştur':'Kod oluştur'}</button>`
+  ${me().sonY?`<h2>Son yarışın</h2><div id="kars">${karsiHtml(me().sonY)}</div>`:''}<h2><label for="kod">Arkadaşının yarış kodu varsa yaz</label></h2><input id="kod" maxlength="7" autocomplete="off" autocapitalize="characters" placeholder="A4827B"><p id="uyari" class="small" role="alert" style="color:var(--turuy);margin-top:6px">${esc(kodUyari)}</p><button class="go line" data-a="j">Koda katıl</button>
+  <h2>Ya da sen yarış kur</h2>${kod?`<div class="day"><p>Yarış kodun</p><p class="big" id="kodum">${kod}</p><p class="mute" style="margin-top:8px">${konu?esc(TOPICS[konu-1]):'Karışık'}. Bu kodu arkadaşına gönder, sonra ikiniz de başlayın. Kod kabul edilmezse arkadaşın sayfasını yenilesin.</p><label for="davet" style="display:block;margin-top:14px">Arkadaşının adı</label><input id="davet" maxlength="24" autocomplete="off" placeholder="Adını yaz" value="${esc(ark)}">${AG.acik?'<button class="go line" data-a="da">Oyuncuyu bul ve davet et</button><div id="bulunan" aria-live="polite"></div>':''}<button class="go line" data-a="c">Daveti kopyala</button><p id="davetim" class="small mute" role="status" style="margin-top:8px"></p><button class="go red" data-a="s">Başla</button></div>`:''}${konular}<button class="go ${kod?'line':'red'}" data-a="y">${kod?'Yeni kod oluştur':'Kod oluştur'}</button>`
   :`<p class="mute">Cihazı elden ele verin. Herkese farklı, zorluğu aynı sorular gelir. Sonuç en sonda açıklanır.</p>
   <h2>Kimler yarışıyor?</h2><div class="chips wrap">${S.players.map(p=>`<button data-a="p" data-v="${p.id}" aria-pressed="${sec.has(p.id)}">${esc(p.name)}</button>`).join('')}</div>
   <label for="ark" style="display:block;margin-top:14px">Arkadaşının adını yaz, yarışa ekle</label><div class="ekle"><input id="ark" maxlength="24" autocomplete="off" placeholder="Arkadaşının adı"><button class="mavi" data-a="e">Ekle</button></div><p id="ekuyari" class="small" role="alert" style="color:var(--turuy)"></p>
@@ -276,8 +290,8 @@ function karsi(){
   {...me().sonY?karsiAct(me().sonY,karsi):{},m:v=>{iki=!!v;karsi()},e:()=>ekle(),
    da:async()=>{const e=$('#bulunan'),a=$('#davet').value.trim();if(!a)return $('#davet').focus();ark=a;e.innerHTML='<p class="mute" style="margin-top:10px">Aranıyor</p>';
      try{const ben=await AG.kim(me());bulunan=(await AG.ara(a.toLocaleLowerCase('tr'))).filter(x=>x._id!==ben);e.innerHTML=bulunan.length?bulunan.map((x,i)=>`<button class="row" data-a="dv" data-v="${i}"><span class="num">${lvl({pts:+x.puan||0}).n}</span><span><b>${esc(x.ad)}</b><br><span class="mute small">${+x.puan||0} puan</span></span><span class="pill" style="display:grid;place-items:center">Davet et</span></button>`).join(''):'<p style="margin-top:10px">Bu adla puan toplamış oyuncu yok. Daveti kopyalayıp gönderebilirsin.</p>'}catch{e.innerHTML='<p style="margin-top:10px">İnternete bağlanılamadı. Biraz sonra yeniden dene.</p>'}},
-   dv:async(i,b)=>{const x=bulunan[i];b.disabled=true;try{await AG.davetEt(me().name,x,kod);b.lastElementChild.textContent='Gönderildi'}catch{b.disabled=false;b.lastElementChild.textContent='Yeniden dene'}},
-   c:async()=>{ark=$('#davet').value.trim();const m=`${ark?ark+', ':''}${me().name} seni Hadis Yarışması’na davet ediyor. Karşılıklı > İki ayrı cihazda bölümüne şu kodu yaz: ${kod}`;$('#davetim').textContent=(await kopyala(m)?'Kopyalandı: ':'')+m},p:v=>{sec.has(v)?sec.delete(v):sec.add(v);redo()},k:v=>{konu=+v;kod='';redo()},b:()=>go('mac'),
+   dv:async(i,b)=>{const x=bulunan[i];b.disabled=true;try{await AG.davetEt(me().name,{uid:x.uid,_id:x._id+'~'+SURUM},kod.slice(0,5));b.lastElementChild.textContent='Gönderildi';if(x.v!==SURUM)b.insertAdjacentHTML('afterend',`<p class="small mute">${esc(x.ad)} daveti görmüyorsa sayfasını yenilesin.</p>`)}catch{b.disabled=false;b.lastElementChild.textContent='Yeniden dene'}},
+   c:async()=>{ark=$('#davet').value.trim();const m=`${ark?ark+', ':''}${me().name} seni Hadis Yarışması’na davet ediyor. Karşılıklı > İki ayrı cihazda bölümüne şu kodu yaz: ${kod}. Kod kabul edilmezse sayfayı yenile.`;$('#davetim').textContent=(await kopyala(m)?'Kopyalandı: ':'')+m},p:v=>{sec.has(v)?sec.delete(v):sec.add(v);redo()},k:v=>{konu=+v;kod='';redo()},b:()=>go('mac'),
    y:()=>{kod=kodYap(konu,Math.random()*1e4|0);karsi();$('#kodum').scrollIntoView({block:'center'})},s:()=>go('cihaz-'+kod),j:join},'bugun');
   if(iki)canli(me().sonY,me());
   const ekle=()=>{const n=$('#ark').value.trim().slice(0,24);if(!n)return $('#ark').focus();let p=S.players.find(p=>p.name.toLocaleLowerCase('tr')===n.toLocaleLowerCase('tr'));
@@ -305,8 +319,8 @@ const karsiHtml=y=>{const p=me();
 let canliT=0;
 async function canli(y,p){clearTimeout(canliT);if(!AG.acik||!y)return;const e0=$('#kars');if(!e0)return;
   const ciz=()=>{const e=$('#kars');if(e!==e0||me()!==p)return false;const v=$('#rakip')?.value,h=karsiHtml(y);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;if(v&&$('#rakip'))$('#rakip').value=v}return true};
-  try{if(!y.gitti){await AG.sonucYaz(y.kod,p,{got:y.got,ok:y.ok,sn:y.sn});y.gitti=1}
-    const ben=await AG.kim(p);y.d=(await AG.sonuclar(y.kod)).filter(x=>x._id!==ben).map(x=>({ad:x.ad,got:+x.got||0,ok:+x.ok||0,sn:+x.sn||0}));delete y.hata}catch{if(!y.d?.length)y.hata=1}
+  try{if(!y.gitti){await AG.sonucYaz(uzak(y.kod),p,{got:y.got,ok:y.ok,sn:y.sn});y.gitti=1}
+    const ben=await AG.kim(p);y.d=(await AG.sonuclar(uzak(y.kod))).filter(x=>x._id!==ben).map(x=>({ad:x.ad,got:+x.got||0,ok:+x.ok||0,sn:+x.sn||0}));delete y.hata}catch{if(!y.d?.length)y.hata=1}
   save();if(!ciz())return;clearTimeout(canliT);y.bak=(y.bak||0)+1;canliT=setTimeout(function bak(){if($('#kars')!==e0)return;if(document.hidden)return canliT=setTimeout(bak,4000);canli(y,p)},y.d?.length?15000:y.bak<60?4000:20000)}
 const karsiAct=(y,yenile)=>({gonder:async()=>{const m=`${me().name} yarışı bitirdi: ${y.got} puan, ${y.ok} doğru. Yarış kodu ${y.kod}, sonuç kodu ${sonucKod(y,y.kod)}`;
     try{if(navigator.share){await navigator.share({text:m});return}}catch(e){if(e.name==='AbortError')return}
@@ -315,7 +329,7 @@ const karsiAct=(y,yenile)=>({gonder:async()=>{const m=`${me().name} yarışı bi
     if(sonucKod(o,y.kod)===sonucKod(y,y.kod)&&!/yarışı bitirdi/.test(m)&&!confirmSame){confirmSame=true;$('#ruyari').textContent='Bu senin kendi kodun gibi görünüyor. Arkadaşının kodu gerçekten aynıysa bir daha bas.';return}
     confirmSame=false;const ad=m.match(/^\s*(.{1,24}?) yarışı bitirdi/);y.ra={...o,ad:ad?ad[1]:ark||''};save();yenile();$('#kazanan')?.scrollIntoView({block:'center'})}});
 let confirmSame=false;
-function cihaz(k){const c=kodOku(k);if(!c)return location.replace('#karsi');mac(c)}
+function cihaz(k){const c=kodOku(k);if(!c)return location.replace('#karsi');if(surumFark(c)){iki=true;kodUyari=surumFark(c);return location.replace('#karsi')}mac(c)}
 function mac(c){                                  // c varsa iki cihazlı yarış: yalnız bu cihazdaki oyuncu oynar
   const ps=c?.kod?[me()]:S.players.filter(p=>sec.has(p.id));c=c?.kod?c:null;if(!c&&ps.length<2)return location.replace('#karsi');
   const konu=c?c.konu:secili(),from=p=>c?{}:p;     // kodlu yarışta kişinin geçmişi soruları etkilemez
@@ -324,7 +338,7 @@ function mac(c){                                  // c varsa iki cihazlı yarı�
   // önce zorluk sırası belirlenir, sonra her sıraya her oyuncu için ayrı hadis çekilir
   const zs=konu?pick(from(ps[0]),pool,10).map(h=>h.z).sort():[1,1,2,2,3,3,4,4,5,5];
   const used={},sets=ps.map(()=>[]);            // used: hadis no -> bu yarışta sorulan soru türleri
-  const kinds=[...KINDS,'son','ravi','kaynak'];
+  const kinds=KINDS;
   for(const z of zs){const turn=[];              // herkese yeni soru yetmiyorsa bu sıra atlanır
     for(const[i,p]of ps.entries()){
       const l=pick(from(p),pool.filter(h=>h.z===z&&!sets[i].some(q=>q.h===h)),99).sort((a,b)=>(used[a.n]?.length||0)-(used[b.n]?.length||0));let q;
@@ -340,7 +354,7 @@ function mac(c){                                  // c varsa iki cihazlı yarı�
     k++;clock=setTimeout(()=>{if(k<sets[0].length)ask();else if(++who<ps.length)hand();else end()},v<0?0:350)};
   const end=()=>{const again=c&&me().kod?.includes(c.kod);if(c&&!again){(me().kod??=[]).push(c.kod)}
     if(konu)played(me(),konu-1);
-    const puanli=ps.map(p=>!again&&yarisHak(p)>0);if(!again)ps.forEach((p,i)=>{sets[i].forEach((q,j)=>credit(p,q,puanli[i]&&res[i].ans[j]?PTS[q.h.z-1]:0));if(puanli[i]){p.mac={d:day(),n:HAK-yarisHak(p)+1};save()}});
+    const puanli=ps.map(p=>!again&&yarisHak(p)>0);if(!again)ps.forEach((p,i)=>{sets[i].forEach((q,j)=>credit(p,q,puanli[i]&&res[i].ans[j]?PTS[q.h.z-1]:0,res[i].ans[j]));if(puanli[i]){p.mac={d:day(),n:HAK-yarisHak(p)+1};save()}});
     const bitti=again?[]:ps.filter((p,i)=>!puanli[i]);
     const gs=ps.map(p=>{const h=seriEkle(p);return h&&!c?h.replace('<b>',`<b>${esc(p.name)}, `):h});
     if(c&&!(again&&me().sonY?.kod===c.kod)){me().sonY={kod:c.kod,got:res[0].got,ok:res[0].ok,sn:Math.min(511,Math.round(res[0].sn))};save()}esitleHemen().catch(()=>{});
@@ -370,7 +384,7 @@ function etkinlik(){const p=me();
 function etkOyna(e){const p=me();if(!e.acik||p.etk?.[e.id])return etkinlik();const once=lvl(p).n;
   rnd=seeded(tohum(e.id));const qs=deal(e.sec({}));rnd=Math.random;let k=0,sn=0,t0=0,busy=false;const ans=[];
   const ask=()=>{const q=qs[k];busy=false;t0=performance.now();show(`${qUst(q,k,qs.length,`<span class="sag">${k+1} / ${qs.length}</span>`,false,'data-a="x"')}${qHtml(q,k,{puan:PTS[q.h.z-1]*2+' puan'})}`,{x:etkinlik,o:v=>{if(busy)return;busy=true;sn+=(performance.now()-t0)/1000;ans.push(q.opts[v]===q.right);document.querySelectorAll('.opt')[v].classList.add('sel');k++;clock=setTimeout(()=>k<qs.length?ask():end(),350)}})};
-  const end=()=>{let got=0,ok=0;qs.forEach((q,i)=>{const n=ans[i]?PTS[q.h.z-1]*2:0;got+=n;ok+=ans[i];credit(p,q,n)});(p.etk??={})[e.id]={ok,got,sn:Math.round(sn)};save();const gs=seriEkle(p);
+  const end=()=>{let got=0,ok=0;qs.forEach((q,i)=>{const n=ans[i]?PTS[q.h.z-1]*2:0;got+=n;ok+=ans[i];credit(p,q,n,ans[i])});(p.etk??={})[e.id]={ok,got,sn:Math.round(sn)};save();const gs=seriEkle(p);
     show(`<div class="tile">${tile('sevinc')}<div class="cap"><h1 style="font-size:20px;font-weight:600">Etkinliği bitirdin</h1><p class="big">${yildiz}+${got} puan</p><p class="mute" style="margin-top:8px">${esc(e.ad)}: ${qs.length} soruda ${ok} doğru, ${dk(sn)}.</p></div></div>${gs}${atladi(p,once)}
     <button class="go red" data-a="x">Etkinliklere dön</button><button class="go line" data-go="bugun">Ana sayfa</button>
     <h2>Sorular ve cevaplar</h2>${qs.map((q,j)=>`<div class="cevap"><p class="mute">${j+1}. ${esc(q.ask)}</p><p style="margin-bottom:10px"><b>${esc(q.right)}</b> <span class="small" style="color:var(${ans[j]?'--oky':'--turuy'})">${ans[j]?'bildin':'bilemedin'}</span></p>${text(q.h)}${src(q.h)}</div>`).join('')}`,{x:etkinlik})};

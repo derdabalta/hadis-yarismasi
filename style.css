@@ -96,3 +96,5 @@ nav button{flex:0 1 140px;min-height:70px;display:grid;justify-items:center;alig
 @media(prefers-reduced-motion:no-preference){.go,.mavi,.oyna{transition:transform .06s,box-shadow .06s}
 .fb{animation:yukari .24s ease-out}@keyframes yukari{from{transform:translateY(60px);opacity:0}}
 .atla svg,.tile>svg use{transform-box:fill-box;transform-origin:center;animation:pop .5s cubic-bezier(.2,1.5,.4,1)}@keyframes pop{from{transform:scale(.6)}}.bar i{transition:width .3s}}
+
+.hadis mark{background:none;color:var(--anay);font-weight:700}
