@@ -25,6 +25,7 @@ const sor=async(from,{ust='',nerede=[],sira,n=100}={})=>{const q={from:[{collect
 const kim=async p=>(await gir()).uid+'_'+p.id;
 return{acik,get uid(){return g?.uid},gir,kim,
   oyuncuYaz:async(p,o)=>yaz([belge('oyuncular/'+await kim(p),{uid:g.uid,...o})]),
+  oyuncuSil:async p=>yaz([{delete:YOL+'oyuncular/'+await kim(p)}]),
   sirala:alan=>sor('oyuncular',{sira:alan}),
   haftalik:alt=>sor('oyuncular',{sira:'h',nerede:[['h','GREATER_THAN',alt]]}),
   say:async()=>+(await cagir(':runAggregationQuery',{structuredAggregationQuery:{structuredQuery:{from:[{collectionId:'oyuncular'}]},aggregations:[{alias:'n',count:{}}]}}))[0].result.aggregateFields.n.integerValue,

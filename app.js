@@ -12,7 +12,7 @@ const LEVELS=['Herkesin bildiği','Sık duyulan','Orta','Az duyulan','Az bilinen
 const PTS=[10,15,20,25,30], GAPS=[1,3,7,16,35];
 
 // ---------- kayıt ----------
-const KEY='hadis-yarismasi-v1';
+const KEY='hadis-yarismasi-v2';      // v2: ortak sıralama açılırken herkes sıfırdan başladı
 let S={players:[],cur:null};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.players))S=s}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}esitle()};
@@ -103,7 +103,7 @@ function bugun(){
   const p=me(),l=lvl(p),pop=populer().slice(0,3);
   show(`<button class="kim" data-go="profil">${rozet(l.n)}<span class="orta2"><b class="ad">${esc(p.name)}</b><span class="mute small">${l.name}</span><span class="bar"><i style="width:${l.pct}%"></i></span></span><span class="deger" role="img" aria-label="${seriSay(p)} günlük seri">${im('alev')}${seriSay(p)}</span><span class="deger" role="img" aria-label="${p.pts} puan">${yildiz}${p.pts}</span></button>
   <h1 class="gizli">Ana sayfa</h1><div id="davetler" aria-live="polite"></div>
-  ${window.YENI?`<div class="atla" style="margin:0 0 16px">${im('f-sevinc','fener')}<div style="flex:1"><b>Oyun yeni adresine taşındı</b><p class="small">Ortak sıralama ve canlı yarış orada. Puanın da seninle gelir.</p><a class="go" style="text-decoration:none;margin-top:10px" target="_blank" rel="noopener" href="${esc(window.YENI)}#tasi-${tasiKod()}">Puanımla geç</a></div></div>`:''}
+  ${window.YENI?`<div class="atla" style="margin:0 0 16px">${im('f-sevinc','fener')}<div style="flex:1"><b>Oyun yeni adresine taşındı</b><p class="small">Orada herkes sıfırdan başlıyor, sıralama ortak ve yarış sonuçları canlı.</p><a class="go" style="text-decoration:none;margin-top:10px" target="_blank" rel="noopener" href="${esc(window.YENI)}">Yeni adreste oyna</a></div></div>`:''}
   <button class="mod m1" data-go="tek"><span class="ic2"><span><b class="ad2">Tek başına</b><span class="ne">Karışık veya konulu</span>${nokta(p)}<span class="kac">${hak(p)>0?`Bugün ${hak(p)} puanlı turun var`:'Bugün alıştırma serbest'}</span></span>${im('f-iyi','fener')}</span><span class="oyna">Oyna</span></button>
   ${bugunGeldi(p)?seriHtml(p,`${seriSay(p)} günlük seri`,`Yarın +${seriBonus(seriSay(p)+1)} puan`):seriHtml(p,seriSay(p)?`${seriSay(p)} günlük serini sürdür`:'Günlük seriye başla',`Bugün oyna, +${seriBonus(seriSay(p)+1)} puan`)}
   <div class="ikili">${mod('karsi','m2','<svg width="112" height="76" aria-hidden="true"><use href="#kisiler"/></svg>','Karşılıklı','Arkadaşınla yarış')}
@@ -390,18 +390,11 @@ function siralama(){const val=p=>span==='hafta'?week(p):span==='tum'?p.pts:p.cat
       $('#liste').innerHTML=`<p class="mute" style="margin-top:10px">Toplam ${n} oyuncu${o.length===100?', ilk 100 kişi':''}</p>`+(o.length?siraSatir(o):'<p style="padding:14px 0">Burada henüz puan toplayan yok. İlk sen ol.</p>')}
     catch{if(no===siraNo&&$('#liste'))$('#liste').innerHTML='<p style="padding:14px 0">İnternete bağlanılamadı.</p><button class="go" data-a="t">Yeniden dene</button>'}})()}
 
-// ---------- puan taşıma: eski sayfadaki kayıt bağlantıyla yeni adrese geçer ----------
-const temiz=(v,d=0)=>v===null||typeof v==='boolean'||typeof v==='number'&&isFinite(v)?v:typeof v==='string'?(/^[\w:.-]{0,40}$/.test(v)?v:''):d>5||typeof v!=='object'?null:Array.isArray(v)?v.slice(0,500).map(x=>temiz(x,d+1)):Object.fromEntries(Object.entries(v).filter(([k])=>/^[\w:-]{1,40}$/.test(k)&&k!=='__proto__').slice(0,2000).map(([k,x])=>[k,temiz(x,d+1)]));
-const tasiKod=()=>{const l=S.players.map(({iz,sonY,...p})=>p);return btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(l)))).replace(/\+/g,'_').replace(/\//g,'.').replace(/=+$/,'')};
-const tasiOku=k=>{try{const l=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(k.replace(/_/g,'+').replace(/\./g,'/')),c=>c.charCodeAt(0))));const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
-  return l.slice(0,20).filter(p=>/^[a-z0-9]{1,20}$/.test(p.id)&&typeof p.name==='string'&&p.name.trim()).map(p=>{const t=temiz({...p,name:'',sonY:undefined});delete t.sonY;for(const k of['log','mem','best','cat','play','seen','etk'])t[k]=obj(t[k]);return{...t,id:p.id,name:p.name.trim().slice(0,24),pts:Math.max(0,Math.round(+p.pts)||0),right:Math.max(0,Math.round(+p.right)||0)}})}catch{return[]}};
-function tasi(){const l=tasiOku(location.hash.slice(6));if(!l.length)return location.replace('#bugun');
-  show(`<div class="tile">${tile('sevinc')}<div class="cap"><h1>Puanlarını buraya taşı</h1></div></div>${l.map(p=>`<div class="row"><span class="num">${lvl(p).n}</span><b>${esc(p.name)}</b><span class="mute">${p.pts} puan</span></div>`).join('')}<button class="go" data-a="t">Taşı</button><button class="go line" data-a="x">Vazgeç</button>`,
-  {t:()=>{for(const p of l){const i=S.players.findIndex(x=>x.id===p.id);if(i<0)S.players.push(p);else if(S.players[i].pts<p.pts)S.players[i]=p}S.cur=l[0].id;save();location.replace('#bugun')},x:()=>location.replace('#bugun')})}
-
 // ---------- yönlendirme ----------
 const R={bugun,tek,etkinlik,populer:populerler,profil,ogren,karsi,cihaz,mac,siralama,oyuncu,hadis,ezber,tur};
-const route=()=>{if(location.hash.startsWith('#tasi-'))return tasi();const[a,b]=location.hash.slice(1).split('-');if(!me())return oyuncu();(R[a]||bugun)(b)};
+const route=()=>{const[a,b]=location.hash.slice(1).split('-');if(!me())return oyuncu();(R[a]||bugun)(b)};
 addEventListener('hashchange',route);route();esitle();
+// sıfırlamadan önce ortak listeye yazılmış eski kayıtları siler
+if(AG.acik)(async()=>{try{const e=JSON.parse(localStorage.getItem('hadis-yarismasi-v1'));if(!e?.players||e.silindi||!AG.uid)return;for(const p of e.players)if(p.iz)await AG.oyuncuSil(p);e.silindi=1;localStorage.setItem('hadis-yarismasi-v1',JSON.stringify(e))}catch{}})();
 if(AG.acik)addEventListener('online',()=>esitle());
 }
